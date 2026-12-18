@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Nueva contraseña · MI DISCO</title>
+  <meta name="theme-color" content="#071a2f">
+  <link rel="icon" href="/img/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/css/styles.css">
+</head>
+<body class="auth-body">
+  <a class="auth-back" href="/login">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5m7-7-7 7 7 7"/></svg>
+    Volver a iniciar sesión
+  </a>
+
+  <main class="auth-shell">
+    <div class="auth-card">
+      <a class="brand brand--center" href="/">
+        <img class="brand-mark" src="/img/logo.svg" alt="" width="40" height="40">
+        <span class="brand-name">MI DISCO</span>
+      </a>
+      <h1>Nueva contraseña</h1>
+      <p class="auth-sub">Elige una contraseña segura de al menos 8 caracteres.</p>
+
+      <form class="form" id="resetForm" novalidate>
+        <label class="field">
+          <span>Nueva contraseña</span>
+          <span class="password-wrap">
+            <input type="password" name="password" autocomplete="new-password" placeholder="Mínimo 8 caracteres" required minlength="8">
+            <button type="button" class="password-toggle" data-toggle-password aria-label="Mostrar contraseña">Ver</button>
+          </span>
+        </label>
+        <label class="field">
+          <span>Repite la contraseña</span>
+          <input type="password" name="confirm" autocomplete="new-password" placeholder="Repite tu contraseña" required minlength="8">
+        </label>
+        <p class="form-error" id="formError" role="alert" hidden></p>
+        <button class="btn btn-primary btn-block" type="submit">Guardar contraseña</button>
+      </form>
+    </div>
+    <p class="auth-foot">Tu disco duro en la nube, siempre contigo.</p>
+  </main>
+
+  <script src="/js/common.js"></script>
+  <script src="/js/auth.js"></script>
+</body>
+</html>

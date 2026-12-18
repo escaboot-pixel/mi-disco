@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Panel Super Admin · MI DISCO</title>
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#04101f">
+  <link rel="icon" href="/img/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/css/styles.css">
+</head>
+<body class="admin-body">
+
+  <header class="admin-topbar">
+    <a class="brand brand--light" href="/admin">
+      <img class="brand-mark" src="/img/logo.svg" alt="" width="34" height="34">
+      <span class="brand-name">MI DISCO</span>
+      <span class="admin-tag">SUPER ADMIN</span>
+    </a>
+    <div class="admin-top-actions">
+      <a class="admin-top-link" href="/" target="_blank" rel="noopener">Ver sitio</a>
+      <button class="btn btn-outline-light btn-sm" id="adminLogoutBtn">Cerrar sesión</button>
+    </div>
+  </header>
+
+  <main class="admin-main container">
+    <div class="admin-head">
+      <div>
+        <h1>Panel de administración</h1>
+        <p>Control total de usuarios, planes y pagos de MI DISCO.</p>
+      </div>
+      <span class="admin-status"><i></i> En línea</span>
+    </div>
+
+    <section class="admin-stats" id="adminStats" aria-label="Totales">
+      <article class="stat-card">
+        <span class="stat-icon stat-icon--blue">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+        </span>
+        <div><strong id="statUsers">0</strong><span>Usuarios totales</span></div>
+      </article>
+      <article class="stat-card">
+        <span class="stat-icon stat-icon--sky">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14c0 1.7 4 3 9 3s9-1.3 9-3V5"/><path d="M3 12c0 1.7 4 3 9 3s9-1.3 9-3"/></svg>
+        </span>
+        <div><strong id="statUsed">0 GB</strong><span>Espacio total usado</span></div>
+      </article>
+      <article class="stat-card">
+        <span class="stat-icon stat-icon--amber">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+        </span>
+        <div><strong id="statPending">0</strong><span>Pagos pendientes</span></div>
+      </article>
+      <article class="stat-card">
+        <span class="stat-icon stat-icon--green">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="m4 17 5-5 3 3 7-8"/><path d="M15 7h4v4"/></svg>
+        </span>
+        <div><strong id="statPremium">0</strong><span>Usuarios premium</span></div>
+      </article>
+    </section>
+
+    <div class="admin-tabs" role="tablist">
+      <button class="admin-tab is-active" data-tab="users" role="tab" aria-selected="true">Usuarios</button>
+      <button class="admin-tab" data-tab="payments" role="tab" aria-selected="false">
+        Pagos
+        <span class="tab-badge" id="pendingBadge" hidden>0</span>
+      </button>
+    </div>
+
+    <section class="admin-panel" id="tab-users" role="tabpanel">
+      <div class="admin-panel-head">
+        <h2>Usuarios registrados</h2>
+        <div class="admin-search">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+          <input id="adminSearch" type="search" placeholder="Buscar por nombre o correo..." autocomplete="off">
+        </div>
+      </div>
+
+      <div class="admin-table-wrap">
+        <table class="admin-table">
+          <thead>
+            <tr>
+              <th>Usuario</th>
+              <th>Plan</th>
+              <th>Espacio</th>
+              <th class="hide-sm">Archivos</th>
+              <th class="hide-md">Registro</th>
+              <th>Pago</th>
+              <th>Estado</th>
+              <th><span class="sr-only">Acciones</span></th>
+            </tr>
+          </thead>
+          <tbody id="adminUsersBody">
+            <tr><td colspan="8"><div class="admin-loading"><span class="spinner"></span> Cargando usuarios...</div></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="admin-empty" id="usersEmpty" hidden>
+        <p>Aún no hay usuarios registrados.</p>
+      </div>
+    </section>
+
+    <section class="admin-panel" id="tab-payments" role="tabpanel" hidden>
+      <div class="admin-panel-head">
+        <h2>Comprobantes de pago</h2>
+        <div class="admin-filter">
+          <select id="paymentFilter" aria-label="Filtrar pagos">
+            <option value="">Todos</option>
+            <option value="pending" selected>Pendientes</option>
+            <option value="approved">Aprobados</option>
+            <option value="rejected">Rechazados</option>
+          </select>
+        </div>
+      </div>
+      <div class="payment-list" id="adminPaymentsList">
+        <div class="admin-loading"><span class="spinner"></span> Cargando pagos...</div>
+      </div>
+    </section>
+  </main>
+
+  <div id="adminModalRoot"></div>
+  <div id="toastRoot" class="toast-root" aria-live="polite"></div>
+  <div id="adminMenu" class="file-menu admin-menu" hidden></div>
+
+  <script src="/js/common.js"></script>
+  <script src="/js/admin.js"></script>
+</body>
+</html>

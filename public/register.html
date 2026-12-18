@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Crear cuenta · MI DISCO</title>
+  <meta name="theme-color" content="#071a2f">
+  <link rel="icon" href="/img/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/css/styles.css">
+</head>
+<body class="auth-body">
+  <a class="auth-back" href="/">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5m7-7-7 7 7 7"/></svg>
+    Volver al inicio
+  </a>
+
+  <main class="auth-shell">
+    <div class="auth-card">
+      <a class="brand brand--center" href="/">
+        <img class="brand-mark" src="/img/logo.svg" alt="" width="40" height="40">
+        <span class="brand-name">MI DISCO</span>
+      </a>
+      <h1>Crea tu cuenta gratis</h1>
+      <p class="auth-sub">Empiezas con el plan <strong>DEMO de 20 GB</strong>. Sin tarjeta.</p>
+
+      <form class="form" id="registerForm" novalidate>
+        <label class="field">
+          <span>Nombre completo</span>
+          <input type="text" name="name" autocomplete="name" placeholder="Ej. Juan Pérez" required minlength="2" maxlength="80">
+        </label>
+        <label class="field">
+          <span>Correo electrónico</span>
+          <input type="email" name="email" autocomplete="email" placeholder="tucorreo@ejemplo.com" required>
+        </label>
+        <label class="field">
+          <span>Contraseña</span>
+          <span class="password-wrap">
+            <input type="password" name="password" autocomplete="new-password" placeholder="Mínimo 8 caracteres" required minlength="8">
+            <button type="button" class="password-toggle" data-toggle-password aria-label="Mostrar contraseña">Ver</button>
+          </span>
+        </label>
+        <label class="field">
+          <span>DNI <em class="optional">(opcional)</em></span>
+          <input type="text" name="dni" inputmode="numeric" placeholder="8 dígitos" maxlength="8" pattern="\d{8}">
+        </label>
+        <p class="form-error" id="formError" role="alert" hidden></p>
+        <button class="btn btn-primary btn-block" type="submit">Crear cuenta gratis</button>
+      </form>
+
+      <p class="auth-switch">¿Ya tienes cuenta? <a href="/login">Iniciar sesión</a></p>
+    </div>
+    <p class="auth-foot">Tu disco duro en la nube, siempre contigo.</p>
+  </main>
+
+  <script src="/js/common.js"></script>
+  <script src="/js/auth.js"></script>
+</body>
+</html>
