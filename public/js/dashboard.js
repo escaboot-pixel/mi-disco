@@ -794,22 +794,80 @@
     };
   }
 
-  function uploadFiles(fileList) {
+  function askDuplicateAction(names) {
+    return new Promise((resolve) => {
+      const foot = document.createElement('div');
+      foot.innerHTML = `<button class="btn btn-outline" type="button" data-cancel>Cancelar</button>
+        <button class="btn btn-outline" type="button" data-copy>Subir como copia</button>
+        <button class="btn btn-danger" type="button" data-replace>Reemplazar</button>`;
+      const modal = openModal({
+        title: 'Ya existe un archivo con ese nombre',
+        content: `
+          <p class="modal-danger-text">En esta carpeta ya existe${names.length === 1 ? ' un archivo' : 'n archivos'} con el mismo nombre:</p>
+          <ul class="conflict-list">${names.map((name) => `<li>${escapeHtml(name)}</li>`).join('')}</ul>
+          <p class="admin-modal-note"><strong>Reemplazar</strong> elimina definitivamente la versión anterior. <strong>Subir como copia</strong> conserva ambas y la nueva se guarda como “… (1)”.</p>`,
+        footer: foot,
+        onClose: () => resolve(null),
+      });
+      foot.querySelector('[data-cancel]').addEventListener('click', () => modal.close());
+      foot.querySelector('[data-copy]').addEventListener('click', () => {
+        resolve('copy');
+        modal.close();
+      });
+      foot.querySelector('[data-replace]').addEventListener('click', () => {
+        resolve('replace');
+        modal.close();
+      });
+    });
+  }
+
+  async function uploadFiles(fileList) {
     const files = Array.from(fileList || []);
     if (!files.length) return;
     if (files.length > 20) {
       toast('Puedes subir hasta 20 archivos a la vez.', 'warning');
       return;
     }
-    const fd = new FormData();
-    if (state.folderId != null && state.section === 'files' && !state.search) {
-      fd.append('folder_id', String(state.folderId));
+
+    const targetFolder = state.section === 'files' && !state.search ? state.folderId : null;
+    let duplicateAction = 'copy';
+    let conflicts = [];
+    try {
+      const listing = await api(`/api/files${targetFolder != null ? `?folder=${targetFolder}` : ''}`);
+      const existing = new Set(listing.files.map((f) => f.name.toLowerCase()));
+      const seen = new Set();
+      conflicts = files
+        .map((f) => f.name)
+        .filter((name) => {
+          const key = name.toLowerCase();
+          if (!existing.has(key) || seen.has(key)) return false;
+          seen.add(key);
+          return true;
+        });
+    } catch {
+      /* si falla la consulta, se sube como copia */
     }
+
+    if (conflicts.length) {
+      const choice = await askDuplicateAction(conflicts);
+      if (!choice) return;
+      duplicateAction = choice;
+    }
+
+    const fd = new FormData();
     for (const file of files) fd.append('files', file, file.name);
+
+    const params = new URLSearchParams();
+    if (targetFolder != null) params.set('folder', String(targetFolder));
+    if (duplicateAction === 'replace') {
+      params.set('duplicate_action', 'replace');
+      params.set('replace_names', JSON.stringify(conflicts));
+    }
+    const qs = params.toString();
 
     const ui = uploadCard(files.length);
     const xhr = new XMLHttpRequest();
-    xhr.open('POST', '/api/files/upload');
+    xhr.open('POST', '/api/files/upload' + (qs ? `?${qs}` : ''));
     xhr.withCredentials = true;
     xhr.upload.addEventListener('progress', (e) => {
       if (e.lengthComputable) ui.progress(Math.round((e.loaded / e.total) * 100));
@@ -823,7 +881,14 @@
       }
       if (xhr.status >= 200 && xhr.status < 300) {
         ui.done('¡Archivos subidos!');
-        toast(`${(data.files || []).length || files.length} archivo(s) subido(s) correctamente.`, 'success');
+        const count = (data.files || []).length || files.length;
+        const replaced = Number(data.replaced || 0);
+        toast(
+          replaced
+            ? `${count} archivo(s) subido(s). ${replaced} reemplazado(s).`
+            : `${count} archivo(s) subido(s) correctamente.`,
+          'success'
+        );
         await refreshMe();
         if (state.section === 'files') await loadFiles();
       } else {
