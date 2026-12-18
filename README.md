@@ -52,7 +52,12 @@ Luego abre: **http://localhost:3000**
 | `SESSION_DAYS` | Duración de la sesión en días | `30` |
 | `PAYMENT_NUMBER` | Número de Yape / Plin | `951729840` |
 | `WHATSAPP_NUMBER` | Número de WhatsApp de contacto | `951729840` |
-| `SHOW_RESET_LINK` | Muestra el enlace de recuperación en pantalla (modo local) | `true` |
+| `SHOW_RESET_LINK` | Muestra el enlace de recuperación en pantalla. En producción debe ser `false` | `false` |
+| `DATA_DIR` | Ruta de la base de datos (útil para un disco persistente) | `./data` |
+| `STORAGE_DIR` | Ruta de los archivos subidos (útil para un disco persistente) | `./storage` |
+| `EMAIL_API_URL` | Endpoint del servicio de correo (compatible con Resend) | `https://api.resend.com/emails` |
+| `EMAIL_API_KEY` | Clave del servicio de correo. Si falta, no se envían correos | — |
+| `EMAIL_FROM` | Remitente verificado, ej. `MI DISCO <no-reply@tudominio.com>` | — |
 
 ## Planes
 
@@ -74,7 +79,19 @@ Solo se aceptan Yape o Plin. No hay tarjeta ni PayPal.
 
 ## Recuperación de contraseña
 
-En modo local (`SHOW_RESET_LINK=true`) el enlace de recuperación se muestra en la pantalla y en la consola del servidor, porque no hay un proveedor de correo configurado. En producción puedes integrar un servicio de correo y poner `SHOW_RESET_LINK=false`.
+- Si configuras `EMAIL_API_KEY`, `EMAIL_FROM` (y opcionalmente `EMAIL_API_URL`), el enlace de restablecimiento se envía por correo.
+- Si no hay servicio de correo y `SHOW_RESET_LINK=true`, el enlace se muestra en pantalla y en la consola (útil en local).
+- En producción deja `SHOW_RESET_LINK=false`.
+
+## Respaldos
+
+```bash
+node scripts/backup.js
+```
+
+Crea `backups/midisco-FECHA/` con una copia **consistente** de la base de datos (aunque el servidor esté corriendo) y de todos los archivos, y conserva los últimos 10 respaldos.
+
+Para restaurar: detén el servidor, copia el `midisco.db` del respaldo a `data/`, copia la carpeta `storage/` del respaldo a la raíz del proyecto y vuelve a iniciar.
 
 ## Dónde se guardan los datos
 
@@ -107,7 +124,10 @@ src/
   admin.js             API del Super Admin
   files.js             Almacenamiento en disco, tipos y descargas con Range
   multipart.js         Parser de subidas multipart/form-data
+  mailer.js            Envío de correos (opcional) vía API HTTP
   util.js              Validaciones y DTOs
+scripts/
+  backup.js            Respaldo consistente de base de datos y archivos
 public/
   index.html           Landing
   login.html, register.html, forgot.html, reset.html
@@ -123,11 +143,28 @@ storage/               Archivos y comprobantes (se crea solo)
 
 ## Despliegue en producción
 
-- Usa un servidor con **disco persistente** (VPS, Railway con volumen, etc.). No lo pongas en un hosting serverless con disco efímero o los archivos se perderían.
+- Usa un servidor con **disco persistente** (VPS, Render con disco, Railway con volumen, etc.). No lo pongas en un hosting serverless con disco efímero o los archivos se perderían.
 - Sirve la app detrás de **HTTPS** (reverse proxy como Caddy o Nginx).
 - Configura `APP_URL` con tu dominio real.
 - Cambia `SUPER_ADMIN_PASSWORD`.
+- En producción mantén `SHOW_RESET_LINK=false`.
 - Programa respaldos de `data/` y `storage/`.
+
+### Despliegue en Render
+
+Render da un dominio HTTPS automático, pero **el disco de las instancias es efímero** salvo que agregues un disco persistente. Sin disco, los usuarios y archivos se pierden en cada despliegue o reinicio.
+
+1. En tu servicio de Render, agrega un **Disk** (por ejemplo, montado en `/var/data`).
+2. En *Environment* configura:
+   - `DATA_DIR=/var/data/data`
+   - `STORAGE_DIR=/var/data/storage`
+   - `APP_URL=https://mi-disco.onrender.com`
+   - `SHOW_RESET_LINK=false`
+   - `SUPER_ADMIN_PASSWORD` (tu clave elegida)
+3. Despliega la versión actual del código (la que soporta `DATA_DIR` y `STORAGE_DIR`).
+4. Ten en cuenta que el plan gratuito de Render “duerme” el servicio tras un rato sin uso: la primera visita puede tardar en cargar. Con disco persistente los datos sobreviven.
+5. Los planes de 100/200/500 GB requieren un disco con esa capacidad real; el disco de Render se contrata aparte.
+6. Puedes usar `https://tu-sitio/health` como *Health Check Path* en Render.
 
 ## Nota sobre Supabase / Firebase
 
