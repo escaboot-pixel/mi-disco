@@ -70,9 +70,15 @@
     <section class="admin-panel" id="tab-users" role="tabpanel">
       <div class="admin-panel-head">
         <h2>Usuarios registrados</h2>
-        <div class="admin-search">
-          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-          <input id="adminSearch" type="search" placeholder="Buscar por nombre o correo..." autocomplete="off">
+        <div class="admin-head-tools">
+          <div class="admin-search">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+            <input id="adminSearch" type="search" placeholder="Buscar por nombre o correo..." autocomplete="off">
+          </div>
+          <button class="btn btn-primary btn-sm" id="adminCreateUserBtn" type="button">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+            Crear usuario
+          </button>
         </div>
       </div>
 

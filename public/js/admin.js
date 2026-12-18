@@ -284,6 +284,82 @@
     }
   }
 
+  function openCreateUserModal() {
+    const planOptions = Object.values(state.config.plans)
+      .map(
+        (plan) =>
+          `<option value="${plan.id}" ${plan.id === 'demo' ? 'selected' : ''}>${escapeHtml(plan.name)} · ${plan.gb} GB${plan.price ? ` · ${plan.priceText}/año` : ''}</option>`
+      )
+      .join('');
+    const foot = document.createElement('div');
+    foot.innerHTML = `<button class="btn btn-outline" type="button" data-cancel>Cancelar</button>
+      <button class="btn btn-primary" type="button" data-create>Crear usuario</button>`;
+    const modal = openModal({
+      title: 'Crear usuario',
+      content: `
+        <form class="form" data-create-form>
+          <label class="field"><span>Nombre completo</span>
+            <input name="name" autocomplete="off" placeholder="Ej. María López" maxlength="80" required>
+          </label>
+          <label class="field"><span>Correo electrónico</span>
+            <input name="email" type="email" autocomplete="off" placeholder="usuario@ejemplo.com" maxlength="190" required>
+          </label>
+          <label class="field"><span>Contraseña</span>
+            <span class="password-wrap">
+              <input name="password" type="password" autocomplete="new-password" placeholder="Mínimo 8 caracteres" minlength="8" required>
+              <button type="button" class="password-toggle" data-toggle-password>Ver</button>
+            </span>
+          </label>
+          <div class="payment-form-grid">
+            <label class="field"><span>DNI <em class="optional">(opcional)</em></span>
+              <input name="dni" inputmode="numeric" maxlength="8" placeholder="8 dígitos">
+            </label>
+            <label class="field"><span>Plan inicial</span>
+              <select name="plan">${planOptions}</select>
+            </label>
+          </div>
+          <p class="form-error" data-error hidden></p>
+        </form>`,
+      footer: foot,
+    });
+    const form = $('[data-create-form]', modal.el);
+    const errorEl = $('[data-error]', modal.el);
+    const createBtn = $('[data-create]', foot);
+
+    const submit = async () => {
+      errorEl.hidden = true;
+      createBtn.disabled = true;
+      createBtn.textContent = 'Creando...';
+      try {
+        await api('/api/admin/users', {
+          method: 'POST',
+          body: {
+            name: form.elements.name.value.trim(),
+            email: form.elements.email.value.trim(),
+            password: form.elements.password.value,
+            dni: form.elements.dni.value.trim(),
+            plan: form.elements.plan.value,
+          },
+        });
+        modal.close();
+        toast('Usuario creado correctamente.', 'success');
+        await Promise.all([loadUsers(), loadStats()]);
+      } catch (err) {
+        errorEl.textContent = err.message;
+        errorEl.hidden = false;
+        createBtn.disabled = false;
+        createBtn.textContent = 'Crear usuario';
+      }
+    };
+    createBtn.addEventListener('click', submit);
+    $('[data-cancel]', foot).addEventListener('click', () => modal.close());
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      submit();
+    });
+    form.elements.name.focus();
+  }
+
   function openPlanModal(user) {
     const planOptions = Object.values(state.config.plans)
       .map((plan) => `<option value="${plan.id}" ${plan.id === user.plan ? 'selected' : ''}>${escapeHtml(plan.name)} · ${plan.gb} GB${plan.price ? ` · ${plan.priceText}/año` : ''}</option>`)
@@ -436,6 +512,9 @@
         $('#tab-payments').hidden = state.tab !== 'payments';
       })
     );
+
+    /* Crear usuario */
+    $('#adminCreateUserBtn')?.addEventListener('click', openCreateUserModal);
 
     /* Buscador de usuarios */
     $('#adminSearch').addEventListener(

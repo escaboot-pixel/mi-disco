@@ -3530,6 +3530,13 @@ section[id] {
   letter-spacing: -0.01em;
 }
 
+.admin-head-tools {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
 .admin-search {
   display: flex;
   align-items: center;
