@@ -8,6 +8,7 @@ const auth = require('./auth');
 const http = require('./http');
 const filesLib = require('./files');
 const util = require('./util');
+const mailer = require('./mailer');
 const { parseMultipart } = require('./multipart');
 
 const GB = config.GB;
@@ -68,6 +69,10 @@ function usageOf(user) {
 
 function registerApi(route) {
   /* ------------------------------ PÚBLICO ------------------------------ */
+  route('GET', '/health', (req, res) => {
+    http.sendJson(res, 200, { ok: true, app: 'MI DISCO' });
+  });
+
   route('GET', '/api/config', (req, res) => {
     http.sendJson(res, 200, {
       appName: 'MI DISCO',
@@ -166,7 +171,17 @@ function registerApi(route) {
         new Date(Date.now() + 60 * 60 * 1000).toISOString()
       );
       devLink = `${config.APP_URL}/reset?token=${token}`;
-      console.log(`[MI DISCO] Enlace de recuperación para ${email}: ${devLink}`);
+      let sent = false;
+      try {
+        sent = await mailer.sendResetEmail({ to: email, name: user.name, resetUrl: devLink });
+      } catch (err) {
+        console.error('[MI DISCO] No se pudo enviar el correo de recuperación:', err.message);
+      }
+      if (sent) {
+        console.log(`[MI DISCO] Correo de recuperación enviado a ${email}`);
+      } else if (config.SHOW_RESET_LINK) {
+        console.log(`[MI DISCO] Enlace de recuperación para ${email}: ${devLink}`);
+      }
     }
     const payload = {
       ok: true,
