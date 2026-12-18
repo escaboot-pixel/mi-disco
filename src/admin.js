@@ -85,6 +85,33 @@ function registerAdmin(route) {
     http.sendJson(res, 200, db.adminStats());
   }));
 
+  route('POST', '/api/admin/users', adminOnly(async (req, res) => {
+    const body = await http.readJson(req, 64 * 1024);
+    const name = util.str(body.name, 80);
+    const email = util.str(body.email, 190).toLowerCase();
+    const password = typeof body.password === 'string' ? body.password : '';
+    const dni = util.str(body.dni, 12);
+    const planId = util.str(body.plan, 40) || 'demo';
+    if (name.length < 2) return http.sendJson(res, 400, { error: 'Ingresa el nombre del usuario.' });
+    if (!util.emailValid(email)) return http.sendJson(res, 400, { error: 'Ingresa un correo válido.' });
+    if (password.length < 8) {
+      return http.sendJson(res, 400, { error: 'La contraseña debe tener al menos 8 caracteres.' });
+    }
+    if (dni && !/^\d{8}$/.test(dni)) return http.sendJson(res, 400, { error: 'El DNI debe tener 8 dígitos.' });
+    if (!config.PLANS[planId]) return http.sendJson(res, 400, { error: 'Plan inválido.' });
+    if (db.getUserByEmail(email)) {
+      return http.sendJson(res, 409, { error: 'Este correo ya está registrado.' });
+    }
+    const user = db.createUser({
+      name,
+      email,
+      passwordHash: auth.hashPassword(password),
+      dni: dni || null,
+      plan: planId,
+    });
+    http.sendJson(res, 201, { ok: true, user: userSummary(user) });
+  }));
+
   route('GET', '/api/admin/users', adminOnly((req, res) => {
     const search = util.str(req.query.search, 100).toLowerCase();
     let users = db.listUsers();
