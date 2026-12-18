@@ -248,8 +248,45 @@ function registerApi(route) {
       });
     }
 
+    /* Carpeta y estrategia de duplicados (por query, antes de leer el archivo) */
+    let folderId = null;
+    let folderKnown = false;
+    if (req.query.folder !== undefined && req.query.folder !== '') {
+      folderId = Number(req.query.folder);
+      folderKnown = true;
+      if (!Number.isInteger(folderId) || !db.getFolder(folderId, user.id)) {
+        req.resume();
+        return http.sendJson(res, 404, { error: 'Carpeta no encontrada.' });
+      }
+    }
+
+    const duplicateAction = req.query.duplicate_action === 'replace' ? 'replace' : 'copy';
+    const replaceNames = new Set();
+    if (duplicateAction === 'replace' && req.query.replace_names) {
+      try {
+        const list = JSON.parse(String(req.query.replace_names));
+        if (Array.isArray(list)) {
+          for (const name of list) {
+            if (typeof name === 'string') replaceNames.add(name.toLowerCase());
+          }
+        }
+      } catch {
+        /* lista inválida: se sube como copia */
+      }
+    }
+
+    /* Al reemplazar se puede usar el espacio que liberan los archivos reemplazados */
+    let maxFileBytes = remaining;
+    if (folderKnown && replaceNames.size) {
+      const active = db.listFiles(user.id, { folderId });
+      const freed = active
+        .filter((file) => replaceNames.has(file.name.toLowerCase()))
+        .reduce((acc, file) => acc + Number(file.size), 0);
+      maxFileBytes = remaining + freed;
+    }
+
     const parsed = await parseMultipart(req, {
-      maxFileBytes: remaining,
+      maxFileBytes,
       maxFiles: config.MAX_UPLOAD_FILES,
     });
 
@@ -258,18 +295,22 @@ function registerApi(route) {
       return http.sendJson(res, 400, { error: 'No se recibió ningún archivo.' });
     }
 
-    let moved = [];
+    const moved = [];
     try {
-      let folderId = null;
-      if (parsed.fields.folder_id) {
+      if (!folderKnown && parsed.fields.folder_id) {
         folderId = Number(parsed.fields.folder_id);
         if (!Number.isInteger(folderId) || !db.getFolder(folderId, user.id)) {
           return http.sendJson(res, 404, { error: 'Carpeta no encontrada.' });
         }
       }
 
-      const existing = db.listFiles(user.id, { folderId }).map((f) => f.name);
+      const existingFiles = db.listFiles(user.id, { folderId });
+      const allNames = existingFiles.map((file) => file.name);
+      const byName = new Map(existingFiles.map((file) => [file.name.toLowerCase(), file]));
+      const replacedKeys = new Set();
+      const toDelete = [];
       const prepared = [];
+
       for (const part of parsed.files) {
         if (!part.filename) {
           fs.rmSync(part.tempPath, { force: true });
@@ -280,8 +321,18 @@ function registerApi(route) {
         const stored = filesLib.storedNameFor(ext);
         filesLib.storeUpload(part.tempPath, user.id, stored);
         moved.push(stored);
-        const name = filesLib.uniqueName(existing, original);
-        existing.push(name);
+
+        let name = original;
+        const key = original.toLowerCase();
+        const existing = byName.get(key);
+        if (duplicateAction === 'replace' && existing && !replacedKeys.has(key)) {
+          replacedKeys.add(key);
+          toDelete.push(existing);
+        } else {
+          name = filesLib.uniqueName(allNames, original);
+        }
+        allNames.push(name);
+
         prepared.push({
           id: crypto.randomUUID(),
           userId: user.id,
@@ -298,19 +349,35 @@ function registerApi(route) {
         return http.sendJson(res, 400, { error: 'No se recibió ningún archivo.' });
       }
 
+      const freedActual = toDelete.reduce((acc, file) => acc + Number(file.size), 0);
+      const incoming = prepared.reduce((acc, item) => acc + item.size, 0);
+      if (used - freedActual + incoming > limit) {
+        const err = new Error('No tienes espacio suficiente, mejora tu plan');
+        err.status = 413;
+        err.code = 'NO_SPACE';
+        throw err;
+      }
+
       db.db.exec('BEGIN');
       try {
+        for (const old of toDelete) db.deleteFileRow(old.id, user.id);
         for (const item of prepared) db.insertFile(item);
         db.db.exec('COMMIT');
       } catch (err) {
         db.db.exec('ROLLBACK');
         throw err;
       }
+      for (const old of toDelete) filesLib.removeStoredFile(old.user_id, old.stored_name);
 
       const created = prepared
         .map((item) => util.fileDto(db.getFile(item.id, user.id)))
         .filter(Boolean);
-      return http.sendJson(res, 201, { ok: true, files: created, usage: usageOf(user) });
+      return http.sendJson(res, 201, {
+        ok: true,
+        files: created,
+        replaced: toDelete.length,
+        usage: usageOf(user),
+      });
     } catch (err) {
       for (const stored of moved) filesLib.removeStoredFile(user.id, stored);
       throw err;
